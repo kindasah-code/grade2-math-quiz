@@ -211,3 +211,46 @@ thead .cue svg{width:18px;height:18px}
  thead .field{font-size:12px}
  thead .cue{width:20px;height:20px}
 }
+
+/* Home screen and browser controls */
+@media screen{
+ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100dvh}
+ .app-tools{display:flex;gap:6px;align-items:center}
+ .app-tools button{padding:0 12px;min-height:42px;color:var(--green);font-size:14px;gap:6px}
+ .app-tools button#install{background:var(--mint)}
+ .app-tools button#expand{padding:0;width:42px}
+ .app-tools svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .top{height:auto;min-height:52px;gap:4px;flex-wrap:wrap}
+ .top .grade{margin-inline-end:auto;margin-inline-start:16px}
+ #notice:not(:empty){bottom:calc(12px + env(safe-area-inset-bottom))}
+ #install-help{max-width:min(390px,90vw);border:0;border-radius:24px;text-align:center;padding:26px;color:var(--ink);box-shadow:0 8px 40px #183f362f}
+ #install-help::backdrop{background:#0c342e85}
+ #install-help img{border-radius:20px}
+ #install-help p{margin-block:10px;line-height:1.9}
+ #install-help .primary{width:100%}
+ #offline-state{color:#10664f}
+ #offline-state.ready:before{content:'✓';margin-left:4px}
+ .offline #offline-state:before{content:''}
+ .offline #library{color:var(--muted)}
+ footer.wrap{flex-wrap:wrap}
+ .immersive .mast{padding-block:8px}
+ .immersive .mast p{display:none}
+ .immersive .top{min-height:44px}
+ .immersive #scope{margin-block:8px 2px}
+ .immersive #stage>.bar{padding-block:0 5px}
+ .immersive .bar.turn{margin-top:14px}
+}
+@media screen and (max-width:640px){
+ .top .grade{display:none}
+ .immersive .top .grade{display:block;margin:0;font-size:13px}
+ .immersive .app-tools:not(:has(button:not([hidden]))){display:none}
+ .immersive .mast h1{font-size:31px}
+ .immersive .face img{width:clamp(78px,14dvh,125px)}
+}
+@media screen and (max-height:510px) and (orientation:landscape){
+ .immersive .mast{padding:3px 0}
+ .immersive .mast h1{font-size:28px}
+ .immersive .face img{width:135px}
+ .immersive .deck{padding:12px}
+ .immersive .face{padding:0}
+}
