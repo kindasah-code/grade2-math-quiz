@@ -254,3 +254,13 @@ thead .cue svg{width:18px;height:18px}
  .immersive .deck{padding:12px}
  .immersive .face{padding:0}
 }
+
+@media screen{
+ .study-focus :is(.mast,nav,#scope,.grade,footer.wrap){display:none!important}
+ .study-focus .face{padding-block:clamp(8px,4vh,48px)}
+ .study-focus .face img{width:min(32%,265px)}
+ .study-focus .deck{min-height:min(58dvh,560px);display:flex;flex-direction:column;justify-content:center}
+ .study-focus .deck>.bar{margin-bottom:auto}
+ .study-focus .deck:not(.back) .face{margin-bottom:auto}
+ .study-focus .deck.back>.bar{margin-bottom:0}
+}

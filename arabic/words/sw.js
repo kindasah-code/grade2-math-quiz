@@ -1,9 +1,9 @@
 // Bump this version when shipping edits to the app shell or the word bank.
 const PREFIX = 'grade2-arabic-words-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const base = self.registration.scope;
 const files = [
-  './', 'style.css?v=3', 'study.js?v=2', 'words.js', 'pwa.js', 'garden.svg',
+  './', 'style.css?v=4', 'study.js?v=2', 'words.js', 'pwa.js?v=2', 'garden.svg',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'
 ].map(file => new URL(file, base).href);
 self.addEventListener('install', event => {

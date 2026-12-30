@@ -7,17 +7,20 @@
   const immersive = matchMedia('(display-mode: fullscreen)');
   let promptEvent, installed = !!navigator.standalone;
   const root = document.documentElement;
+  let focusMode = false;
   function controls() {
     const expanded = !!document.fullscreenElement;
     const app = installed || standalone.matches || (immersive.matches && !expanded);
-    install.hidden = app || expanded || !window.isSecureContext;
-    expand.hidden = !document.fullscreenEnabled || (immersive.matches && !expanded);
-    expand.title = expanded ? 'الخروج من ملء الشاشة' : 'ملء الشاشة';
+    install.hidden = app || expanded || focusMode || !window.isSecureContext;
+    expand.hidden = immersive.matches && !expanded && !focusMode;
+    expand.title = focusMode ? 'إظهار القوائم' : expanded ? 'الخروج من ملء الشاشة' :
+      document.fullscreenEnabled ? 'ملء الشاشة' : 'إخفاء القوائم';
     expand.setAttribute('aria-label',expand.title);
-    expand.querySelector('path').setAttribute('d',expanded
+    expand.querySelector('path').setAttribute('d',expanded || focusMode
       ? 'M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6'
       : 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6');
-    root.classList.toggle('immersive', app || expanded);
+    root.classList.toggle('immersive', app || expanded || focusMode);
+    root.classList.toggle('study-focus',focusMode);
   }
   window.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();
@@ -49,10 +52,26 @@
     help.showModal();
   });
   expand.addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await root.requestFullscreen();
-    } catch { notify('تعذّر ملء الشاشة هنا. افتح التطبيق من الشاشة الرئيسية.'); }
+    if (focusMode) {
+      focusMode = false;
+      controls();
+      return;
+    }
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); }
+      catch { notify('استخدم زر الرجوع للخروج من ملء الشاشة.'); }
+      return;
+    }
+    if (document.fullscreenEnabled) {
+      try {
+        await root.requestFullscreen();
+        return;
+      } catch { /* Keep browser chrome and use the page's compact view. */ }
+    }
+    focusMode = true;
+    controls();
+    notify('أخفينا القوائم للمذاكرة. اضغط على الزر نفسه لإظهارها.');
+
   });
   document.addEventListener('fullscreenchange',controls);
   [standalone,immersive].forEach(mode => mode.addEventListener?.('change',controls));
