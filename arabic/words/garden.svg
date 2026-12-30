@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260">
+<defs>
+<linearGradient id="leaf" x2=".8" y2="1"><stop stop-color="#90c658"/><stop offset="1" stop-color="#329259"/></linearGradient>
+<linearGradient id="paper"><stop stop-color="#fffef4"/><stop offset="1" stop-color="#f9e7bd"/></linearGradient>
+<path id="page" d="M160 151 Q118 119 53 138 L41 204 Q100 194 160 223Z"/>
+<path id="spark" d="M0-13 Q1-1 10 0 Q1 2 0 13 Q-2 1-10 0 Q-2-1 0-13"/>
+</defs>
+<circle cx="155" cy="135" r="112" fill="#d9edce"/>
+<circle cx="235" cy="66" r="32" fill="#ffce55"/>
+<path fill="#fffdf3" d="M193 86q2-13 18-12a18 18 0 0135 4q20-4 21 8M33 95q0-11 12-11a14 14 0 0128-2q16 0 17 13"/>
+<ellipse cx="155" cy="227" rx="133" ry="11" fill="#b4d9ba"/>
+<g fill="url(#leaf)"><path d="M161 94Q90 96 92 37Q155 34 161 94"/><path d="M163 76Q158 19 224 12Q225 74 163 76"/></g>
+<path d="M160 156Q150 75 199 36M159 101Q149 75 113 54" stroke="#21744d" fill="none" stroke-width="6" stroke-linecap="round"/>
+<path d="M27 150 Q103 123 159 159 Q230 123 292 149 L310 222 Q236 207 172 236 Q160 249 148 236 Q89 207 10 222Z" fill="#105451"/>
+<path d="M39 145 Q99 125 160 156 Q217 125 282 145 L299 215 Q231 201 160 231 Q87 202 21 215Z" fill="#ff925d"/>
+<path d="M43 144Q100 128 160 158 Q220 127 277 144L288 210Q219 202 160 229Q95 201 32 210Z" fill="#eec880"/>
+<use href="#page" fill="url(#paper)"/><use href="#page" fill="url(#paper)" transform="translate(320) scale(-1 1)"/>
+<path d="M160 153v70" stroke="#e6c690" stroke-width="3"/>
+<path d="M219 196l24-3 6 43-14-8-10 11Z" fill="#f27547"/>
+<g fill="#164449"><ellipse cx="121" cy="170" rx="5" ry="7"/><ellipse cx="199" cy="170" rx="5" ry="7"/></g>
+<path d="M149 181q11 15 22 0" fill="none" stroke="#164449" stroke-width="5" stroke-linecap="round"/>
+<g fill="#ffa985"><ellipse cx="103" cy="182" rx="10" ry="5"/><ellipse cx="217" cy="182" rx="10" ry="5"/></g>
+<g fill="#f4ac29"><use href="#spark" x="61" y="45"/><use href="#spark" x="287" y="109"/><use href="#spark" x="112" y="112"/></g>
+<g fill="#ea8562"><circle cx="34" cy="120" r="4"/><circle cx="251" cy="120" r="4"/><circle cx="154" cy="22" r="4"/></g>
+</svg>
