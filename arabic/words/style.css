@@ -110,7 +110,7 @@ td:nth-child(7){min-width:175px}
  tr{background:white;border-radius:18px;border:1px solid var(--line);padding:12px;margin-bottom:14px}
  td,th{padding:5px 0}
  td{display:flex;gap:10px;align-items:baseline}
- td:before{content:attr(data-title);min-width:105px;font:14px Tahoma,Arial,sans-serif;color:var(--muted)}
+ 
  td:last-child{border:0}
  .options{grid-template-columns:1fr;gap:8px}.options button{min-height:50px;padding:5px}
  footer.wrap{flex-direction:column;gap:2px}
@@ -142,5 +142,72 @@ td:nth-child(7){min-width:175px}
  #rows{overflow:visible;border:0}
  table{display:table}thead{display:table-header-group}tbody{display:table-row-group}
  tr{display:table-row;break-inside:avoid}th,td,td:nth-child(7){display:table-cell;border:1px solid #bbb;padding:4px;font-size:13px;min-width:0}
- td:before{display:none}th button.plain,small{font-size:12px;min-height:0;padding:0}
+ th button.plain,small{font-size:12px;min-height:0;padding:0}
+}
+
+/* Repeat the same symbol and colour for each kind of clue. */
+.cue,.field,.question,.explain{display:inline-flex;align-items:center;gap:7px}
+.cue{width:32px;height:32px;flex:none;justify-content:center;border-radius:10px;color:#316359;background:#e4eee8}
+.cue svg{width:21px;height:21px;stroke-width:2.25}
+.cue-meaning{background:#d2f3e5;color:#066446}
+.cue-meaning svg,[data-a="flip"] svg{stroke-width:3.5}
+.cue-opposite{background:#ffe3d8;color:#a63820}
+.cue-pos{background:#eae3ff;color:#6242a4}
+.cue-base{background:#def2cb;color:#376b23}
+.cue-root{background:#f4e5d3;color:#805026}
+.cue-example{background:#dceeff;color:#145a9e}
+.cue-explanation{background:#ffedaf;color:#885000}
+:is(.cue-singular,.cue-dual,.cue-plural) svg{fill:currentColor;stroke:none}
+.field{font:bold 15px/1.6 Tahoma,Arial,sans-serif;color:var(--ink);text-align:right;vertical-align:middle}
+dt .field{font-size:14px}
+dl{grid-template-columns:repeat(6,minmax(0,1fr))}
+dl>div{grid-column:span 2}
+dl>div:nth-child(-n+2){grid-column:span 3}
+dl>div:first-child{background:#edf9f3}
+dl>div:nth-child(2){background:#fff4ef}
+dl>div:nth-child(n+6):last-child:nth-child(even){grid-column:1/-1}
+dl>div:nth-child(6):nth-last-child(2),dl>div:nth-child(7){grid-column:span 3}
+dd{margin-top:5px;font-size:23px}
+.explain,.example{display:flex;gap:14px;text-align:right}
+.explain{margin-block:6px}
+.explain .field,.example .field{flex:none}
+.example{background:#f0f7ff}
+.example>span:nth-child(2){flex:1}
+.question{justify-content:center;gap:10px}
+.question .cue{width:39px;height:39px;border-radius:13px}
+.question svg{width:26px;height:26px}
+summary .field{margin-inline-start:10px}
+.mobile-label{display:none}
+thead .field{font-size:14px;gap:5px}
+thead .cue{width:26px;height:26px;border-radius:8px}
+thead .cue svg{width:18px;height:18px}
+@media screen and (max-width:760px){
+ .mobile-label{display:block;flex:0 0 38%}
+ .mobile-label .field{font-size:14px;gap:5px}
+ .mobile-label .cue{width:27px;height:27px}
+ .mobile-label svg{width:18px;height:18px}
+ td{align-items:center}
+}
+@media screen and (max-width:570px){
+ .back,.quiz{padding:13px}
+ .example,.explain{gap:8px;align-items:flex-start}
+ .example{padding:10px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px}
+ .example>span:nth-child(2){grid-column:1/-1;grid-row:2}
+ .example .sound{grid-row:1;grid-column:2}
+ .explain .field{flex-direction:column;gap:0;font-size:13px}
+ .field .cue{width:27px;height:27px;border-radius:8px}
+ .field .cue svg{width:18px;height:18px}
+ dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ dl>div:nth-child(n){grid-column:span 1;padding:8px}
+ dl>div:nth-child(3){grid-column:1/-1;display:flex;align-items:center;gap:12px}
+ dl>div:nth-child(3) dd{margin:0}
+ dl>div:nth-child(6):nth-last-child(2),dl>div:nth-child(7){grid-column:span 1}
+ dd{font-size:20px}
+ dt .field{gap:5px}
+ .turn{flex-wrap:wrap}
+}
+@media print{
+ .mobile-label{display:none}
+ thead .field{font-size:12px}
+ thead .cue{width:20px;height:20px}
 }

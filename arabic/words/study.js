@@ -20,7 +20,16 @@ const paths={
  sound:'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8m3-11q7 7 0 14',
  mix:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3M14 9q2-3 4-3h3m-3-3 3 3-3 3',
  left:'M20 12H4m7-7-7 7 7 7', right:'M4 12h16m-7-7 7 7-7 7',
- eye:'M2 12Q12-4 22 12 12 28 2 12ZM9 12a3 3 0 1 1 6 0 3 3 0 1 1-6 0'
+ meaning:'M4 8.5h16M4 15.5h16',
+ opposite:'M3 8h18l-5-5m5 13H3l5 5M21 8l-5 5M3 16l5-5',
+ example:'M7 17H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-6l-5 4Zm0-9h10m-7 4h7',
+ explanation:'M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8ZM10 21h4M9 9q0-2 2-3',
+ pos:'M3 4h9l10 10-8 8L3 11ZM9 8a1.3 1.3 0 1 1-2.6 0A1.3 1.3 0 1 1 9 8',
+ base:'M4 21h16M12 21v-5Q3 16 3 8q9 0 9 8v-5Q12 2 21 2q0 9-9 9',
+ root:'M12 3v18M2 9h20M12 10l-6 4-2 5m2-5 2 5m4-9 6 4 2 5m-2-5-2 5M12 5 8 2m4 4 5-3',
+ singular:'M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+ dual:'M2 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0m12 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+ plural:'M8 6a4 4 0 1 0 8 0 4 4 0 1 0-8 0M2 17a4 4 0 1 0 8 0 4 4 0 1 0-8 0m12 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0'
 };
 const icon=k=>`<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`;
 const key='lughaty.grade2.part1.v1';
@@ -79,9 +88,18 @@ const opposite=w=>w.opposite||'لا ضِدَّ مُبَاشِرًا لَهَا';
 const pos=w=>w.pos+' · '+w.detail;
 const forms={singular:'المفرد',dual:'المثنّى',plural:'الجمع'};
 const inflections=w=>Object.entries(forms).filter(([k])=>w[k]).map(([k,v])=>[v,w[k]]);
-const row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+// Keep the visual cues consistent without adding symbols to spoken labels or exports.
+const cue=k=>`<span class="cue cue-${k}" aria-hidden="true">${icon(k)}</span>`;
+const field=(k,label)=>`<span class="field">${cue(k)}<span>${label}</span></span>`;
+const row=(k,label,v)=>`<div><dt>${field(k,label)}</dt><dd>${v}</dd></div>`;
+const example=w=>`<div class="example">${field('example','مثال')}<span>${w.example}</span>${sound(w,true)}</div>`;
 function details(w){
- return `<p class="explain">${w.explanation}</p><dl>${row('المعنى أو المرادف',w.meaning)}${row(w.contextual?'المقابل في السياق':'الضدّ',opposite(w))}${row('النوع',pos(w))}${row('الأصل',w.base)}${row('الجذر',w.root)}${inflections(w).map(p=>row(...p)).join('')}</dl><div class="example">${sound(w,true)}<span>${w.example}</span></div>`;
+ const other=Object.entries(forms).filter(([k])=>w[k]).map(([k,label])=>row(k,label,w[k])).join('');
+ return `<p class="explain">${field('explanation','الشرح')}<span>${w.explanation}</span></p>
+ <dl>${row('meaning','المعنى أو المرادف',w.meaning)}
+ ${row('opposite',w.contextual?'العكس في الجملة':'الضدّ',opposite(w))}
+ ${row('pos','النوع',pos(w))}${row('base','الأصل',w.base)}${row('root','الجذر',w.root)}${other}</dl>
+ ${example(w)}`;
 }
 const progress=(i,n,label)=>`<div class="progress"><b>${label} ${num(i)} من ${num(n)}</b><progress max="${n}" value="${i}"></progress></div>`;
 const action=(k,t,cls='',disabled=false)=>`<button data-a="${k}" class="${cls}" ${disabled?'disabled':''}>${t}</button>`;
@@ -95,12 +113,12 @@ function cards(){
  <div class="bar">${ref(w)}${star(w)}</div>
  <div class="face"><div><div class="word"><h2>${w.word}</h2>${sound(w)}</div>
  ${flipped?'':`<p>${w.id===29?'يَشُقُّ طَرِيقَهُ إِلَى سَطْحِ الْأَرْضِ':'هَلْ تَعْرِفُ الْمَعْنَى؟'}</p>
- <div class="actions">${action('flip',icon('eye')+' اكشف المعنى','primary')}${action('hint',hint?'أخفِ الجملة':'في جملة','soft')}</div>`}</div>
+ <div class="actions">${action('flip',icon('meaning')+' اكشف المعنى','primary')}${action('hint',icon('example')+(hint?'أخفِ الجملة':'في جملة'),'soft')}</div>`}</div>
  ${flipped?'':'<img alt="" src="garden.svg" width="255" height="207">'}</div>
- ${flipped?details(w):hint?`<div class="example">${sound(w,true)}${w.example}</div>`:''}
+ ${flipped?details(w):hint?example(w):''}
  </article>
  <div class="bar turn">${action('prev',icon('right')+' السابقة','soft',!s.index)}
- ${flipped?action('flip','أخفِ المعنى','plain'):''}
+ ${flipped?action('flip',icon('meaning')+'أخفِ المعنى','plain'):''}
  ${action('next',end?'من البداية':'التالية '+icon('left'),'primary')}</div>
  <p class="note">كشفتَ معاني ${num(s.order.filter(i=>s.seen.includes(i)).length)} من ${num(s.order.length)} في هذه المجموعة.</p>`;
 }
@@ -174,24 +192,26 @@ function quiz(){
  const missed=q.items.filter(x=>!x.right);
  if(q.done)return `<section class="panel center"><h2>نتيجتك ${num(q.items.length-missed.length)} من ${num(q.items.length)}</h2><p>${missed.length?'راجع الكلمات التالية وجرّب مرة أخرى.':'أحسنت! أجبت عن كل الأسئلة إجابة صحيحة.'}</p>
  <div class="actions">${missed.length?action('retry','أعد أسئلة المراجعة','primary'):''}${action('finish','اختبار جديد','soft')}</div>
- ${missed.map(x=>`<details><summary>${item(x.id).word} · ${x.answer}</summary>${details(item(x.id))}</details>`).join('')}</section>`;
+ ${missed.map(x=>`<details><summary>${item(x.id).word} ${field(x.t,x.answer)}</summary>${details(item(x.id))}</details>`).join('')}</section>`;
  const x=q.items[q.index],w=item(x.id),reveal=x.choice!==undefined;
  return `<div class="bar">${progress(q.index+1,q.items.length,'السؤال')}${action('stop','إنهاء','plain')}</div>
  <article class="panel quiz"><div class="bar">${ref(w)}${star(w)}</div>
- <div class="center"><p>${x.prompt}؟</p><h2>${x.label}</h2></div>
+ <div class="center"><p class="question">${cue(x.t)}${x.prompt}${x.t==='explanation'?'؟':''}</p><h2>${x.label}${x.t==='explanation'?'':'؟'}</h2></div>
  <div class="options">${x.options.map((v,i)=>`<button data-a="answer" data-id="${i}" ${reveal?'disabled':''} class="${reveal?v===x.answer?'good':i===x.choice?'bad':'':''}">${reveal?v===x.answer?'✓ ':i===x.choice?'✗ ':'':''}${v}</button>`).join('')}</div>
- ${!reveal?action('unknown','لا أعرف · أضف للمراجعة','plain unknown'):`<section id="feedback" tabindex="-1"><h3>${x.right?'أحسنت!': 'الإجابة الصحيحة هي '+x.answer}</h3><p>${w.word} · ${w.explanation}</p>
+ ${!reveal?action('unknown','لا أعرف · أضف للمراجعة','plain unknown'):`<section id="feedback" tabindex="-1"><h3>${x.right?'أحسنت!': 'الإجابة الصحيحة هي '+x.answer}</h3><p class="explain">${field('explanation','الشرح')}<span>${w.word} · ${w.explanation}</span></p>
  ${action('advance',q.index===q.items.length-1?'عرض النتيجة':'السؤال التالي ←','primary')}
  <details><summary>خريطة الكلمة ومثال</summary>${details(w)}</details></section>`}</article>
  <p class="note">يمكنك فتح البطاقات ثم العودة لإكمال اختبارك.</p>`;
 }
 const columns=['الكلمة','المعنى أو المرادف','الضدّ أو المقابل','النوع','الأصل','الجذر','مثال','صيغ أخرى','الوحدة','الدرس','الصفحة','تمرين الكتاب','شرح مبسّط'];
+const columnKeys=['cards','meaning','opposite','pos','base','root','example','list'];
+const columnLabel=j=>field(columnKeys[j],columns[j]);
 const values=w=>[w.word,w.meaning,(w.contextual?'في السياق · ':'')+opposite(w),pos(w),w.base,w.root,w.example,inflections(w).map(p=>p.join(' ')).join('، ')||'—',w.unit,w.lesson,w.page,w.task,w.explanation];
 const matching=()=>pool().filter(w=>norm(values(w).join(' ')).includes(norm(query)));
 function results(){
  const a=matching();
  $('total').textContent=num(a.length)+' من '+num(pool().length);
- $('rows').innerHTML=a.length?`<table><thead><tr>${columns.slice(0,8).map(c=>'<th>'+c+'</th>').join('')}</tr></thead><tbody>${a.map(w=>`<tr>${values(w).slice(0,8).map((v,j)=>j?`<td data-title="${columns[j]}">${v}</td>`:`<th scope="row">${star(w,true)}<button data-a="open" data-id="${w.id}" class="plain">${v}</button><small>${w.lesson} · ص ${num(w.page)}</small></th>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>لم أجد كلمة مطابقة. جرّب البحث بكلمة أقصر.</p>';
+ $('rows').innerHTML=a.length?`<table><thead><tr>${columns.slice(0,8).map((_,j)=>'<th scope="col">'+columnLabel(j)+'</th>').join('')}</tr></thead><tbody>${a.map(w=>`<tr>${values(w).slice(0,8).map((v,j)=>j?`<td><span class="mobile-label" aria-hidden="true">${columnLabel(j)}</span><span>${v}</span></td>`:`<th scope="row">${star(w,true)}<button data-a="open" data-id="${w.id}" class="plain">${v}</button><small>${w.lesson} · ص ${num(w.page)}</small></th>`).join('')}</tr>`).join('')}</tbody></table>`:'<p>لم أجد كلمة مطابقة. جرّب البحث بكلمة أقصر.</p>';
 }
 function list(){
  if(!pool().length)return empty();
