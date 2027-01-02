@@ -1,0 +1,26 @@
+/* Chapter four · diagrams scale to a narrow portrait question or printed review. */
+.g4-figure {
+  box-sizing:border-box; margin:12px auto; width:100%; max-width:348px;
+  padding:9px clamp(8px,2vw,14px); background:#fff; color:#193c35;
+  line-height:1.6; text-align:center; font-size:1rem;
+  border:1px solid #cddfd9; border-radius:16px; break-inside:avoid;
+}
+.g4-figure * {box-sizing:border-box}
+.g4-figure svg {display:block; margin:0; flex:none}
+.g4-title {font-size:1rem; font-weight:800; padding:1px 0 7px}
+.g4-note {color:#355850; font-size:.89rem; padding-top:6px}
+.g4-row {display:grid; grid-template-columns:31% 1fr; border-top:1px solid #dce7e4}
+.g4-row > span {display:grid; place-items:center; min-height:40px; background:#ebf6f1; padding:3px; font-size:.94rem; font-weight:700}
+.g4-marks {display:flex; justify-content:center; align-items:center; gap:4px; padding:4px 0; flex-wrap:wrap; color:#155d51}
+.g4-blank {display:inline-block; font-size:1.1rem; font-weight:800; color:#9f4617; background:#fff1d9; border:1px dashed #c57530; border-radius:7px; padding:0 10px; line-height:1.5}
+.g4-grid {display:grid; grid-template-columns:1fr 1fr; border:1px solid #d3e4df; border-radius:10px; overflow:hidden; font-weight:700; font-size:1.06rem}
+.g4-grid > div {display:grid; place-items:center; min-height:32px; border-bottom:1px solid #dce7e4}
+.g4-grid > div:nth-child(odd) {border-left:1px solid #dce7e4}
+.g4-grid > div:nth-last-child(-n+2) {border-bottom:0}
+.g4-grid > .g4-heading {background:#ebf6f1; color:#165e51; font-size:.95rem}
+.g4-plot {max-width:268px; margin:auto; width:100%}
+.g4-plot > svg {width:100%; height:auto; max-height:none; font-weight:700}
+.g4-axis {display:flex; margin-left:10.95238%; width:85.71429%; font-weight:700; font-size:.88rem}
+.g4-axis > span {flex:1; min-width:0}
+.g4-cards {display:flex; flex-wrap:wrap; gap:7px; max-width:213px; margin:auto; justify-content:center; padding:3px 0}
+.g4-cards > span {display:grid; place-items:center; width:43px; height:52px; background:#faf9f3; border:1.5px solid #a4bdb5; border-radius:8px; box-shadow:0 2px 0 #d4e8e0}

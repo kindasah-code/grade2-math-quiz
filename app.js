@@ -1,133 +1,340 @@
-(() => {
+(function(){
   'use strict';
-  const {questions,normalize,isCorrect,summarize}=window.MathQuiz;
   const main=document.getElementById('main');
-  const STORE='grade2-math-quiz-v1';
-  const arabic=n=>String(n).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
-  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let state={index:0,responses:{},hints:{},complete:false};
-  let selection='',storageOK=true,saved=readSaved();
-  let printDetails=[];
-
-  function readSaved(){
-    try{
-      const raw=localStorage.getItem(STORE);
-      if(!raw)return null;
-      const s=JSON.parse(raw);
-      if(s.version!==1||!Number.isInteger(s.index)||s.index<0||s.index>=questions.length||typeof s.complete!=='boolean'||!s.responses||!s.hints) return null;
-      if(s.complete&&s.index!==questions.length-1)return null;
-      for(let i=0;i<questions.length;i++){
-        const q=questions[i],r=s.responses[q.id];
-        if((i<s.index||s.complete)&&!r)return null;
-        if(i>s.index&&r)return null;
-        if(r&&(typeof r.value!=='string'||typeof r.hint!=='boolean'||(q.type==='choice'?!q.options.includes(r.value):!/^\d{1,3}$/.test(normalize(r.value)))))return null;
-      }
-      return s;
-    }catch{storageOK=false;return null;}
+  if(!window.G2){
+    // A visitor with the former library HTML still cached may load this script.
+    if(main)main.innerHTML='<a class="primary" href="./math/">افتح رياضيات الصف الثاني</a>';
+    return;
   }
-  function persist(){
-    try{localStorage.setItem(STORE,JSON.stringify({...state,version:1}));saved={...state,version:1};}
+  const {chapters,bank,art,icon,arabic:ar,fmt,esc,session,shuffle}=window.G2;
+  const {isCorrect,summarize}=window.MathQuiz;
+  if(!session||!art||chapters.some(c=>c.lessons.filter(Boolean).length!==c.count)){
+    main.innerHTML='<p class="notice">لم تكتمل الدروس. تأكّد من اتصالك بالإنترنت ثم <a href="./">أعد فتح الصفحة</a>.</p>';
+    return;
+  }
+  const byId=id=>document.getElementById(id);
+  const chapter=id=>chapters[id-1];
+  const allIds=chapters.map(c=>c.id);
+  const key='grade2-math-quiz-v2';
+  let storageOK=true;
+  function read(k){
+    try{return JSON.parse(localStorage.getItem(k));}
+    catch(e){if(!(e instanceof SyntaxError))storageOK=false;return null;}
+  }
+  function save(k,data){
+    try{localStorage.setItem(k,JSON.stringify(data));}
     catch{storageOK=false;}
   }
-  function focusTop(selector='h1'){
-    const el=main.querySelector(selector);
-    if(el){el.setAttribute('tabindex','-1');el.focus({preventScroll:true});}
-    // The educational activities library sits above the math quiz. Keep navigation inside the quiz.
-    main.scrollIntoView({block:'start',behavior:'auto'});
+  let state=session.restore(read(key))||session.restore(read('grade2-math-quiz-v1'));
+  const historyKey=key+'-scores';
+  const progress=read(historyKey);
+  const scores=progress&&typeof progress==='object'?progress:{};
+  const currentItems=()=>state.ids.map(id=>bank.get(id));
+  const persist=()=>save(key,state);
+  const warning=()=>storageOK?'':'<p class="notice">الحفظ غير متاح في هذا المتصفّح. أبقِ الصفحة مفتوحة حتى تنتهي.</p>';
+  const countLabel=n=>ar(n)+(n<=10?' أسئلة':' سؤالًا');
+  const back=(href='#chapters',name='كلّ الفصول')=>`<a class="back" href="${href}">${icon('back',19)}${name}</a>`;
+  const chapterLink=(id,n=10)=>`#chapter/${id}${n!==10?'/'+n:''}`;
+  const mixLink=(ids,n)=>`#mix/${ids.join(',')}/${n}`;
+  const scopeLink=s=>s.scope.length===1?chapterLink(s.scope[0],s.lesson||s.mode==='review'?10:s.ids.length):mixLink(s.scope,s.ids.length);
+  const pageTitle='رحلة الأعداد | رياضيات الصف الثاني';
+  const modeLabel=s=>({practice:'تدريب',exam:'اختبار',review:'مراجعة الأخطاء'})[s.mode];
+  const scopeLabel=s=>s.lesson?chapter(s.scope[0]).lessons[s.lesson-1].title:
+    s.scope.length===1?chapter(s.scope[0]).label:s.scope.length===6?'كلّ الفصول':'الفصول '+s.scope.map(ar).join('، ');
+  function top(){
+    const title=main.querySelector('h1');
+    if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+    window.scrollTo(0,0);
   }
-  function dots(n,extra=false,object){return Array.from({length:n},(_,i)=>object==='pencil'?'<span class="pencil" aria-hidden="true">✏️</span>':`<i class="dot${extra&&i===n-1?' extra':''}" aria-hidden="true"></i>`).join('');}
-  function blocks(tens,ones){return `<div class="blocks"><div class="tens">${'<i class="rod"></i>'.repeat(tens)}</div><div class="ones">${'<i class="cube"></i>'.repeat(ones)}</div></div>`;}
-  function groups(values,object,near=false){return `<div class="groups">${values.map((n,i)=>`${i?'<span class="plus">+</span>':''}<div class="group">${n?dots(n,near&&i===1,object):'<span class="zero">لا شيء</span>'}</div>`).join('')}</div>`;}
-  function visual(q){
-    const v=q.visual;let html='',caption='',label='';
-    if(v.type==='blocks'){
-      html=blocks(v.tens,v.ones);caption='كل عمود أخضر = ١٠ · كل مكعب برتقالي = ١';label=`${arabic(v.tens)} أعمدة عشرات و${arabic(v.ones)} مكعبات آحاد`;
-    }else if(v.type==='place'){
-      html=`<div class="place"><div><span>العشرات</span><strong>${v.tens}</strong></div><div><span>الآحاد</span><strong>${v.ones}</strong></div></div>`;caption='انظر إلى منزلة كل رقم';label=`لوحة المنازل: العشرات ${v.tens}، الآحاد ${v.ones}`;
-    }else if(v.type==='compare'){
-      html=`<div class="compare">${v.numbers.map(n=>`<div><strong>${arabic(n)}</strong>${blocks(Math.floor(n/10),n%10)}</div>`).join('')}</div>`;caption='قارن العشرات أولًا، ثم الآحاد';label='٤٧: أربع عشرات وسبعة آحاد. ٤٢: أربع عشرات وآحادان';
-    }else if(v.type==='cards'||v.type==='sequence'){
-      html=`<div class="sequence">${v.items.map((x,i)=>`${i&&v.type==='sequence'?'<span class="sequence-arrow">→</span>':''}<span class="number-tile">${x}</span>`).join('')}</div>`;caption=v.type==='sequence'?'اتجاه قراءة النمط: من اليسار إلى اليمين':'قارن منزلة العشرات في الأعداد الثلاثة';label=v.items.join('، ');
-    }else if(v.type==='shapes'){
-      html=`<div class="sequence">${v.items.map(s=>s==='?'?'<span class="number-tile">؟</span>':`<span class="shape ${s}"></span>`).join('')}</div>`;caption='اقرأ الأشكال من اليسار إلى اليمين';label='من اليسار: دائرة، مثلث، مثلث، دائرة، مثلث، شكل مفقود';
-    }else if(v.type==='groups'||v.type==='near'||v.type==='swap'){
-      html=groups(v.groups,v.object,v.type==='near');
-      if(v.type==='swap')html+='<p class="visual-caption" aria-hidden="true">⇄ يمكن تبديل مكان المجموعتين</p>';
-      caption=v.type==='near'?'الدائرة المحددة تزيد واحدة على المجموعة الأولى':'اجمع عناصر المجموعات معًا';label=v.groups.map(n=>`مجموعة فيها ${arabic(n)} ${v.object==='pencil'?'أقلام':'دوائر'}`).join('، ');
-    }else if(v.type==='ten'){
-      html=`<div class="groups"><div class="ten-frame">${Array.from({length:10},(_,i)=>`<span class="ten-cell">${i<v.a?'<i class="dot"></i>':''}</span>`).join('')}</div><span class="plus">+</span><div class="group">${dots(v.b).replaceAll('class="dot"','class="dot orange"')}</div></div>`;caption='املأ الفراغات لتكوّن عشرة، ثم أضف ما يتبقى';label=`إطار من عشر خانات فيه ${arabic(v.a)} دوائر و${arabic(10-v.a)} خانات فارغة، ومعه ${arabic(v.b)} دوائر أخرى`;
-    }else if(v.type==='line'){
-      html=`<div class="number-line">${Array.from({length:v.end-v.start+1},(_,i)=>`<div class="line-point">${v.jumps!==null&&i<v.jumps?'<i class="jump">↷</i>':''}<b></b><span>${arabic(v.start+i)}</span></div>`).join('')}</div>`;caption='ابدأ من العدد على اليسار · كل خطوة إلى اليمين تزيد ١';label=`خط أعداد من ${arabic(v.start)} إلى ${arabic(v.end)}${v.jumps===null?'':`، مع ${arabic(v.jumps)} قفزات تبدأ من ${arabic(v.start)}`}`;
-    }
-    return `<div class="visual"><div role="img" aria-label="${esc(label)}">${html}</div><p class="visual-caption">${caption}</p></div>`;
-  }
-  function renderHome(){
-    main.innerHTML=`<section class="hero"><div><div class="eyebrow">رياضيات · الصف الثاني الابتدائي</div><h1>كل سؤال،<br><em>خطوة إلى الأمام.</em></h1><p class="hero-description">هيا نكتشف الأعداد والأنماط وطرائق الجمع! فكّر، واستعن بالصور، وتعلّم من كل إجابة.</p><div class="tags"><span><b>٢٠</b> سؤالًا متنوعًا</span><span><b>✧</b> مساعدة بصرية</span><span><b>✓</b> شرح فوري</span></div>${saved?`<div class="saved-banner">${saved.complete?'لديك نتيجة اختبار محفوظة على هذا الجهاز.':`رحلتك محفوظة. أجبت عن ${arabic(Object.keys(saved.responses).length)} من ٢٠ سؤالًا.`}</div>`:''}<div class="actions"><button class="primary" id="start">${saved?'ابدأ اختبارًا جديدًا':'هيا نبدأ الرحلة'} <span aria-hidden="true">←</span></button>${saved?`<button class="secondary" id="resume">${saved.complete?'اعرض نتيجتي':'أكمل رحلتي'}</button>`:''}</div><p class="privacy">لا تحتاج إلى اسم أو تسجيل دخول. يُحفظ تقدّمك في هذا المتصفح فقط.</p>${!storageOK?'<p class="notice">حفظ التقدّم غير متاح في هذا المتصفح. يمكنك إكمال الاختبار الآن؛ قد تفقد التقدّم إذا أغلقت الصفحة.</p>':''}</div><div class="hero-art" aria-hidden="true"><div class="art-top"><span class="art-label">لنرَ الأعداد بطريقة جديدة</span><span class="spark">✦</span></div><div class="art-equation"><span class="art-number">٥</span><span>+</span><span class="art-number">٣</span><span>=</span><span>؟</span></div><div class="art-dots">${'<i></i>'.repeat(8)}</div><p class="art-note">عدّها. اجمعها. اكتشفها!</p></div></section><section class="chapters" aria-label="محتوى الاختبار"><article class="chapter-card"><span class="chapter-icon" aria-hidden="true">▥</span><div><small>الفصل الأول · ١٠ أسئلة</small><h2>القيمة المنزلية حتى ١٠٠ والأنماط</h2><p>العشرات والآحاد، قراءة الأعداد ومقارنتها وترتيبها، والأنماط.</p></div></article><article class="chapter-card"><span class="chapter-icon" aria-hidden="true">+</span><div><small>الفصل الثاني · ١٠ أسئلة</small><h2>طرائق الجمع</h2><p>العدّ التصاعدي، جمع العدد ونفسه، تكوين العشرة، وحل المسائل.</p></div></article></section><div class="how"><span><b>١</b>فكّر وأجب</span><span><b>٢</b>اقرأ الشرح</span><span><b>٣</b>انتقل عندما تستعد</span></div>`;
-    document.getElementById('start').onclick=()=>{
-      if(saved&&!confirm('بدء اختبار جديد يمسح المحاولة المحفوظة على هذا الجهاز. هل تريد البدء؟'))return;
-      state={index:0,responses:{},hints:{},complete:false};selection='';persist();renderQuestion();focusTop();
+  const shareControl=label=>`<button class="link-btn" id="share">${icon('link',18)}${label}</button>`;
+  const shareStatus='<div id="share-status" class="share-status" role="status"></div>';
+  function share(getLink){
+    byId('share').onclick=async()=>{
+      const link=getLink(),status=byId('share-status');
+      if(!link)return;
+      const url=new URL(link,location.href);
+      if(!/^https?:$/.test(url.protocol)){status.textContent='يمكنك نسخ الرابط من الموقع المنشور.';return;}
+      try{await navigator.clipboard.writeText(url.href);status.textContent='نُسخ الرابط من دون إجاباتك أو نتيجتك.';}
+      catch{status.innerHTML=`<a href="${esc(url.href)}" dir="ltr">${esc(url.href)}</a>`;}
     };
-    const resume=document.getElementById('resume');
-    if(resume)resume.onclick=()=>{state=JSON.parse(JSON.stringify(saved));state.complete?renderResults():renderQuestion();focusTop();};
   }
-  function renderQuestion(){
-    const q=questions[state.index],response=state.responses[q.id],answered=!!response;
-    selection=answered?response.value:'';
-    const done=Object.keys(state.responses).length;
-    const score=summarize(state.responses);
-    main.innerHTML=`<div class="quiz-top"><p>رحلتك <strong>${arabic(done)} / ٢٠</strong> سؤالًا مكتملًا</p><button id="home" class="text-button">احفظ وارجع للبداية</button></div><div class="progress-track" role="progressbar" aria-label="التقدّم في الاختبار" aria-valuemin="0" aria-valuemax="20" aria-valuenow="${done}"><div class="progress-fill" style="width:${done/20*100}%"></div></div><div class="quiz-layout"><section class="question-card" aria-labelledby="question-title"><div class="question-meta"><span>السؤال ${arabic(state.index+1)} من ٢٠</span><span class="skill-pill">${esc(q.skill)}</span></div><h1 id="question-title">${esc(q.prompt)}</h1>${visual(q)}<form id="answer-form" novalidate><span class="input-title" id="answer-label">${q.type==='choice'?'اختر إجابتك':'اكتب العدد المناسب'}</span>${q.sequenceOptions?'<p class="number-note">اقرأ كل اختيار من اليمين إلى اليسار، باتجاه السهم.</p>':''}${q.type==='choice'?`<div class="choices ${q.sequenceOptions?'sequence-choices':''}" role="group" aria-labelledby="answer-label">${q.options.map((o,i)=>`<button type="button" class="choice ${answered?(o===q.answer?'correct':o===response.value?'incorrect':''):''} ${answered&&o===response.value?'selected':''}" data-choice="${i}" aria-pressed="${answered&&o===response.value}" ${answered?'disabled':''}><span class="${q.sequenceOptions?'sequence-option':''}">${esc(o)}</span><span class="choice-marker" aria-hidden="true">${answered&&o===q.answer?'✓':answered&&o===response.value?'×':''}</span></button>`).join('')}</div>`:`<input class="number-input" id="number-answer" aria-labelledby="answer-label" aria-describedby="number-note validation" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="؟" value="${answered?esc(response.value):''}" ${answered?'disabled':''}><p id="number-note" class="number-note">يمكنك الكتابة بالأرقام ١٢٣ أو 123.</p>`}<p id="validation" class="validation" role="status" aria-live="polite"></p>${!answered?`<div class="question-actions"><button type="button" id="hint" class="hint-button" aria-expanded="${!!state.hints[q.id]}" aria-controls="hint-text">✧ أحتاج تلميحًا</button><button type="submit" class="primary" id="check" ${q.type==='choice'?'disabled':''}>تحقّق من إجابتي</button></div>`:''}</form><p id="hint-text" class="hint-text" ${state.hints[q.id]?'':'hidden'}>${esc(q.hint)}</p><div id="feedback" aria-live="polite" aria-atomic="true">${answered?feedbackHTML(q,response):''}</div></section><aside class="side-card"><h2>خطوة بخطوة <span aria-hidden="true">✦</span></h2><p>${q.chapter===1?'الفصل الأول: القيمة المنزلية والأنماط':'الفصل الثاني: طرائق الجمع'}</p><div class="side-stats"><span>أسئلة مكتملة<strong>${arabic(done)}</strong></span><span>إجابات صحيحة<strong>${arabic(score.correct)}</strong></span></div><div class="question-dots" aria-label="خريطة تقدّم الأسئلة">${questions.map((x,i)=>`<span class="question-dot ${state.responses[x.id]?'done':''} ${i===state.index?'current':''}" aria-label="السؤال ${arabic(i+1)}: ${state.responses[x.id]?'مكتمل':i===state.index?'الحالي':'لم تبدأه'}">${state.responses[x.id]?'✓':arabic(i+1)}</span>`).join('')}</div><p class="side-tip">خذ وقتك. الصور والتلميحات هنا لمساعدتك، ولا تُنقص درجتك.</p>${!storageOK?'<p class="notice">الحفظ غير متاح. أبقِ الصفحة مفتوحة حتى تنتهي.</p>':''}</aside></div>`;
-    document.getElementById('home').onclick=()=>{persist();renderHome();focusTop();};
-    if(!answered){
-      main.querySelectorAll('[data-choice]').forEach(btn=>btn.onclick=()=>{
-        selection=q.options[Number(btn.dataset.choice)];
-        main.querySelectorAll('[data-choice]').forEach(el=>{const selected=el===btn;el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',String(selected));el.querySelector('.choice-marker').textContent=selected?'✓':'';});
-        document.getElementById('check').disabled=false;
-      });
-      document.getElementById('hint').onclick=()=>{
-        state.hints[q.id]=true;persist();document.getElementById('hint-text').hidden=false;document.getElementById('hint').setAttribute('aria-expanded','true');
-      };
-      document.getElementById('answer-form').onsubmit=event=>{
-        event.preventDefault();
-        if(state.responses[q.id])return;
-        const value=q.type==='number'?document.getElementById('number-answer').value.trim():selection;
-        if(!value||(q.type==='number'&&!/^\d{1,3}$/.test(normalize(value)))){
-          document.getElementById('validation').textContent=q.type==='number'?'اكتب عددًا صحيحًا من ٠ إلى ٩٩٩.':'اختر إجابة أولًا.';
-          document.getElementById('number-answer')?.focus();return;
-        }
-        state.responses[q.id]={value,hint:!!state.hints[q.id]};persist();renderQuestion();
-        const feedback=document.getElementById('feedback');feedback.setAttribute('tabindex','-1');feedback.focus({preventScroll:true});feedback.scrollIntoView({behavior:'smooth',block:'nearest'});
-      };
-    }else{
-      document.getElementById('answer-form').onsubmit=e=>e.preventDefault();
-      document.getElementById('next').onclick=()=>{
-        if(state.index===questions.length-1){state.complete=true;persist();renderResults();}
-        else{state.index++;selection='';persist();renderQuestion();}
-        focusTop();
-      };
+  function resumeBanner(id){
+    if(!state||(id&&!state.scope.includes(id)))return '';
+    const n=currentItems().filter(q=>state.responses[q.id]).length;
+    return `<div class="resume"><div><strong>${modeLabel(state)} · ${esc(scopeLabel(state))}</strong>
+      <span>${state.complete?'اكتملت المحاولة':`أجبت عن ${ar(n)} من ${ar(state.ids.length)}`}</span></div>
+      <a href="#run" class="secondary">${state.complete?'عرض نتيجتي':'أكمل من هنا'} ${icon('left',17)}</a></div>`;
+  }
+  function progressLabel(id){
+    const score=scores['chapter-'+id];
+    if(!score||!Number.isInteger(score.correct)||!Number.isInteger(score.total))return '';
+    return `<span class="last-score">آخر اختبار ${ar(score.correct)} من ${ar(score.total)}</span>`;
+  }
+  function home(){
+    main.innerHTML=`<section class="heading-row">
+      <div><p class="kicker">الرياضيات · الصف الثاني الابتدائي · الجزء الأول</p>
+        <h1>اختر فصلًا</h1><p>افتح الدروس للتدرّب، أو ابدأ اختبار الفصل.</p></div>
+      <a class="primary" href="#mix">${icon('mix')}اختبار من عدّة فصول</a>
+    </section>${resumeBanner()}${warning()}
+    <nav class="shelf" aria-label="فصول الرياضيات">${chapters.map(c=>`
+      <a href="${chapterLink(c.id)}" class="book theme${c.id}">
+        <div class="book-body"><div><span class="chapter-label">${c.label}</span><h2>${c.title}</h2>${progressLabel(c.id)}</div>${art(c.id)}</div>
+        <div class="book-foot"><span>${ar(c.count)} دروس</span>${icon('left')}</div>
+      </a>`).join('')}</nav>`;
+  }
+  function start(s){
+    if(state&&!state.complete&&(Object.keys(state.responses).length||state.draft)&&
+      !confirm('لديك محاولة لم تنتهِ بعد. هل تريد استبدالها بهذه المحاولة؟'))return;
+    state=s;persist();
+    if(location.hash==='#run'){showRun();top();}
+    else location.hash='run';
+  }
+  function countChoices(scope,mixed){
+    const lessons=scope.reduce((n,id)=>n+chapter(id).count,0);
+    return [...new Set(mixed?[10,20,...(lessons>10?[lessons]:[])]:[5,10,20,lessons*5])].sort((a,b)=>a-b);
+  }
+  function panel(mixed){
+    return `<section class="setup"><h2>${mixed?'طول الاختبار':'اختبار الفصل'}</h2>
+      <fieldset><legend>عدد الأسئلة</legend><div id="lengths" class="lengths"></div></fieldset>
+      <p class="coverage" id="coverage" aria-live="polite"></p>
+      <button class="primary" id="start">ابدأ الاختبار ${icon('left')}</button>
+      <p>سترى النتيجة والشرح في النهاية.</p>
+      ${mixed?'':`<div class="training"><button class="secondary" id="practice">${icon('note',20)} تدرّب على الفصل</button><p>تلميحات وشرح بعد كل إجابة.</p></div>`}
+    </section>`;
+  }
+  function configure(defaultScope,preferred,mixed){
+    const scope=()=>mixed?[...main.querySelectorAll('[name="chapter"]:checked')].map(el=>Number(el.value)):defaultScope;
+    let n=preferred;
+    function update(){
+      const ids=scope(),counts=countChoices(ids,mixed);
+      if(!counts.includes(n))n=10;
+      byId('lengths').innerHTML=counts.map(k=>`<label><input type="radio" name="length" value="${k}" ${n===k?'checked':''} aria-label="${countLabel(k)}"><span>${ar(k)}</span></label>`).join('');
+      byId('start').disabled=byId('share').disabled=!ids.length;
+      if(mixed)byId('toggle-all').textContent=ids.length===chapters.length?'إلغاء تحديد الكلّ':'تحديد الكلّ';
+      describe();
     }
+    function describe(){
+      const ids=scope(),size=ids.reduce((a,id)=>a+chapter(id).count,0);
+      byId('coverage').textContent=!size?'اختر فصلًا واحدًا على الأقل.':
+        n===size*5?'جميع أسئلة الفصل.':n===size?'سؤال واحد من كل درس.':
+        n>size?'يشمل جميع الدروس.':mixed?'أسئلة من كل فصل اخترته.':'أسئلة من خمسة دروس مختلفة.';
+    }
+    const link=()=>mixed?mixLink(scope(),n):chapterLink(scope()[0],n);
+    function saveSettings(){
+      history.replaceState(null,'',scope().length?link():'#mix/none');
+      byId('share-status').textContent='';
+    }
+    byId('lengths').onchange=e=>{n=Number(e.target.value);describe();saveSettings();};
+    if(mixed){
+      byId('toggle-all').onclick=()=>{
+        const select=scope().length!==chapters.length;
+        main.querySelectorAll('[name="chapter"]').forEach(el=>el.checked=select);
+        update();saveSettings();
+      };
+      byId('mix-list').onchange=()=>{update();saveSettings();};
+    }else byId('practice').onclick=()=>start(session.build('practice',scope(),n));
+    byId('start').onclick=()=>{if(scope().length)start(session.build('exam',scope(),n));};
+    share(link);
+    update();
   }
-  function feedbackHTML(q,response){
-    const ok=isCorrect(q,response.value);
-    return `<div class="feedback ${ok?'':'wrong'}"><h2>${ok?'✓ إجابة صحيحة، أحسنت!':'لنتعلّم معًا ✦'}</h2>${ok?'':`<p>إجابتك غير صحيحة هذه المرة. الإجابة الصحيحة: <strong>${esc(q.answer)}</strong>.</p>`}<p>${esc(q.explanation)}</p><button class="primary" id="next">${state.index===questions.length-1?'اعرض نتيجتي':'فهمت، إلى السؤال التالي'} <span aria-hidden="true">←</span></button></div>`;
+  function lessonRow(l){
+    const score=scores[`lesson-${l.chapter}-${l.number}`];
+    return `<details class="lesson" id="lesson-${l.number}">
+      <summary><b>${ar(l.number)}</b><span>${esc(l.title)}</span>
+        ${Number.isInteger(score)?`<small>${ar(score)} من ٥</small>`:''}${icon('down',18)}</summary>
+      <div class="lesson-content"><p>${fmt(l.tip)}</p><div class="example"><strong>مثال</strong>${fmt(l.example)}</div>
+      <button class="secondary" data-lesson="${l.number}">تدرّب على الدرس · ٥ أسئلة ${icon('left',18)}</button></div>
+    </details>`;
   }
-  function renderResults(){
-    const stats=summarize(state.responses),wrong=questions.filter(q=>!isCorrect(q,state.responses[q.id].value));
-    const title=stats.correct>=18?'رحلة رائعة يا بطل!':stats.correct>=12?'أحسنت، واصل التقدّم!':'كل محاولة تساعدك على التعلّم!';
-    main.innerHTML=`<section class="results"><div class="results-heading"><div class="score-ring"><strong>${arabic(stats.correct)}</strong><span>من ٢٠ إجابة صحيحة</span></div><h1>${title}</h1><p>أكملت رحلتك. راجع الإجابات، واكتشف ما أتقنته وما يمكنك التدرّب عليه.</p></div><div class="results-stats"><div><strong>${arabic(stats.percent)}٪</strong><span>نسبة الإجابات الصحيحة</span></div><div><strong>${arabic(20-stats.correct)}</strong><span>إجابة تحتاج مراجعة</span></div><div><strong>${arabic(stats.hints)}</strong><span>تلميحًا استخدمته</span></div></div><div class="actions result-actions"><button class="primary" id="retry">أجرّب مرة أخرى ↺</button><button class="secondary" id="print">اطبع النتيجة</button><button class="secondary" id="share">انسخ رابط الاختبار</button></div><p class="only-print">رحلة الأعداد · الصف الثاني الابتدائي · تقرير المحاولة</p><p id="share-status" role="status" aria-live="polite" class="resume-note"></p><div class="result-chapters">${stats.chapters.map(c=>`<article class="results-card"><h2>${c.chapter===1?'القيمة المنزلية والأنماط':'طرائق الجمع'}</h2><div class="chapter-score"><span>الفصل ${c.chapter===1?'الأول':'الثاني'}</span><strong>${arabic(c.correct)} من ${arabic(c.total)}</strong></div><div class="result-track"><span style="width:${c.correct/c.total*100}%"></span></div></article>`).join('')}</div><div class="encouragement">${wrong.length?`خطوتك القادمة: راجع ${[...new Set(wrong.map(q=>q.skill))].map(esc).join('، ')}. ستجد شرح كل سؤال أدناه.`:'أتقنت جميع الأسئلة! جرّب أن تشرح لأحد أفراد أسرتك كيف كوّنت العشرة وكيف قارنت الأعداد.'}<br>درجة كل سؤال نقطة واحدة. استعمال الصور أو التلميحات لا يُنقص الدرجة.</div><div class="review-heading"><h2>مراجعة الأسئلة العشرين</h2><button class="text-button" id="expand" aria-expanded="false">افتح جميع الشروح</button></div>${questions.map(q=>{const r=state.responses[q.id],ok=isCorrect(q,r.value);return `<details class="review-item" ${ok?'':'open'}><summary><span class="review-mark ${ok?'':'wrong'}" aria-label="${ok?'صحيحة':'تحتاج مراجعة'}">${ok?'✓':'↺'}</span><span><b>${arabic(q.id)}.</b> ${esc(q.prompt)}</span></summary><div class="review-content"><div class="review-answer"><span>إجابتك: <strong>${esc(r.value)}</strong></span><span>الإجابة الصحيحة: <strong>${esc(q.answer)}</strong></span>${r.hint?'<span>استُخدم التلميح</span>':''}</div><p>${esc(q.explanation)}</p>${visual(q)}</div></details>`;}).join('')}</section>`;
-    document.getElementById('retry').onclick=()=>{if(!confirm('هل تريد بدء محاولة جديدة؟ ستحل محل نتيجتك المحفوظة.'))return;state={index:0,responses:{},hints:{},complete:false};persist();renderQuestion();focusTop();};
-    document.getElementById('print').onclick=()=>window.print();
-    document.getElementById('share').onclick=async()=>{
-      const url=new URL('./',location.href).href;
-      const status=document.getElementById('share-status');
-      if(!/^https?:/.test(url)){status.textContent='مشاركة الرابط متاحة من النسخة المنشورة على الإنترنت.';return;}
-      try{await navigator.clipboard.writeText(url);status.textContent='نُسخ رابط الاختبار. يمكنك مشاركته الآن؛ لن تُشارك نتيجتك.';}
-      catch{status.textContent=`رابط الاختبار: ${url}`;}
-    };
-    const expand=document.getElementById('expand');
-    expand.onclick=()=>{const open=expand.getAttribute('aria-expanded')!=='true';main.querySelectorAll('details').forEach(el=>el.open=open);expand.setAttribute('aria-expanded',String(open));expand.textContent=open?'أغلق جميع الشروح':'افتح جميع الشروح';};
+  function chapterPage(c,n){
+    document.title=c.title+' | رحلة الأعداد';
+    main.innerHTML=`<div class="crumbs">${back()}${shareControl('نسخ رابط الفصل')}</div>${shareStatus}
+      <div class="chapter-head theme${c.id}"><div><strong>${c.label}</strong><h1>${c.title}</h1></div>${art(c.id)}</div>
+      ${resumeBanner(c.id)}${warning()}
+      <div class="study-layout">${panel(false)}
+        <section class="lesson-list"><h2>دروس الفصل</h2><p>افتح درسًا لقراءة المثال وحلّ أسئلته.</p>
+          ${c.lessons.map(lessonRow).join('')}</section>
+      </div>`;
+    configure([c.id],n,false);
+    main.querySelectorAll('[data-lesson]').forEach(btn=>btn.onclick=()=>start(session.build('practice',[c.id],5,Number(btn.dataset.lesson))));
   }
-  window.addEventListener('beforeprint',()=>{printDetails=[...main.querySelectorAll('details')].map(el=>[el,el.open]);printDetails.forEach(([el])=>el.open=true);});
-  window.addEventListener('afterprint',()=>{printDetails.forEach(([el,open])=>el.open=open);});
-  renderHome();
-})();
+  function mixedPage(ids,n){
+    main.innerHTML=`<div class="crumbs">${back()}${shareControl('نسخ رابط الاختبار')}</div>${shareStatus}
+      <h1 class="mix-title">اختر فصول الاختبار</h1>${warning()}
+      <div class="study-layout">${panel(true)}
+        <section class="lesson-list"><div class="mix-heading"><h2>فصول الكتاب</h2><button class="link-btn" id="toggle-all"></button></div>
+        <div id="mix-list">${chapters.map(c=>`<label class="mix-option theme${c.id}"><input type="checkbox" name="chapter" value="${c.id}" ${ids.includes(c.id)?'checked':''}>
+          <span><small>${c.label}</small>${c.title}</span>${art(c.id)}</label>`).join('')}</div></section>
+      </div>`;
+    configure(ids,n,true);
+  }
 
+  function field(q,value,locked){
+    if(!q.options)return `<label class="input-title" for="number-answer">اكتب العدد</label>
+      <input class="number-input" id="number-answer" inputmode="numeric" autocomplete="off" maxlength="3" aria-describedby="validation" placeholder="؟" value="${esc(value)}" ${locked?'disabled':''}>`;
+    const long=q.options.some(o=>o.replace(/[\[\]]/g,'').length>8);
+    return `<div class="input-title" id="answer-label">اختر الإجابة</div>
+      ${q.sequenceOptions?'<p class="number-note">اقرأ كل اختيار من اليمين إلى اليسار باتجاه السهم.</p>':''}
+      <div class="choices ${long?'wide-choices':''}" role="group" aria-labelledby="answer-label">
+      ${state.orders[state.index].map(i=>{
+        const o=q.options[i],selected=value===o,correct=locked&&q.answer===o;
+        return `<button type="button" data-choice="${i}" class="choice ${selected?'selected':''} ${correct?'correct':locked&&selected?'incorrect':''}"
+          aria-pressed="${selected}" ${locked?'disabled':''}><span>${fmt(o)}</span>
+          <span class="choice-marker" aria-hidden="true">${correct?'✓':selected?locked?'×':'✓':''}</span></button>`;
+      }).join('')}</div>`;
+  }
+  function feedback(q,response,last){
+    const ok=isCorrect(q,response.value);
+    return `<div class="feedback ${ok?'':'wrong'}" id="feedback" tabindex="-1" role="status">
+      <h2>${ok?'أحسنت، إجابة صحيحة!':'لنجرّب معًا'}</h2>
+      ${ok?'':`<p>الإجابة الصحيحة هي <strong>${fmt(q.answer)}</strong>.</p>`}
+      <p>${fmt(q.explanation)}</p>
+      <button id="next" class="primary">${last?'اعرض نتيجتي':'السؤال التالي'} ${icon('left',18)}</button></div>`;
+  }
+  function finishStep(){
+    session.advance(state);
+    if(state.complete){
+      const stats=summarize(state.responses,currentItems());
+      if(state.lesson)scores[`lesson-${state.scope[0]}-${state.lesson}`]=stats.correct;
+      if(state.mode==='exam'&&state.scope.length===1)scores['chapter-'+state.scope[0]]={correct:stats.correct,total:stats.total};
+      save(historyKey,scores);
+    }
+    persist();showRun();top();
+  }
+  function question(){
+    const {index,ids,mode}=state;
+    const id=ids[index],q=bank.get(id),c=chapter(q.chapter),r=state.responses[id];
+    const exam=mode==='exam',locked=!!r&&!exam,last=index===ids.length-1;
+    let value=state.draft||r?.value||'';
+    const done=ids.filter(k=>state.responses[k]).length;
+    document.title=`${modeLabel(state)} · ${c.label} | رحلة الأعداد`;
+    main.innerHTML=`<div class="runner">
+      <div class="crumbs">${back(scopeLink(state),storageOK?'احفظ وارجع':'رجوع')}<span>${modeLabel(state)} · ${c.label}</span></div>${warning()}
+      <div class="track-header"><span>السؤال ${ar(index+1)} من ${ar(ids.length)}</span>
+        <progress value="${done}" max="${ids.length}" aria-label="التقدّم"></progress></div>
+      <section class="question-card theme${q.chapter}">
+        <span class="skill-pill">${esc(exam?c.title:q.skill)}</span>
+        <h1>${fmt(q.prompt)}</h1>${q.visual?`<div class="drawing">${q.visual}</div>`:''}
+        <form id="answer-form" novalidate>${field(q,value,locked)}<p class="validation" id="validation" role="alert"></p>
+        ${!locked?`<div class="question-actions">
+          ${exam?(index?`<button type="button" class="secondary" id="previous">${icon('back',18)} السابق</button>`:'<span></span>'):
+          `<button type="button" class="hint-button" id="hint" aria-expanded="${!!state.hints[id]}" aria-controls="hint-text">${icon('bulb',18)} تلميح</button>`}
+          <button class="primary" type="submit" id="check" ${q.options&&!value?'disabled':''}>
+            ${exam?last?'تسليم الاختبار':'التالي':'تحقّق من إجابتي'} ${icon(exam&&!last?'left':'check',18)}</button></div>`:''}
+        </form>
+        ${!exam?`<p class="hint-text" id="hint-text" ${state.hints[id]?'':'hidden'}>${fmt(q.hint)}</p>`:''}
+        ${locked?feedback(q,r,last):''}
+      </section></div>`;
+    const form=byId('answer-form');
+    form.onsubmit=e=>e.preventDefault();
+    if(locked){byId('next').onclick=finishStep;return;}
+    if(!exam){
+      byId('hint').onclick=()=>{
+        state.hints[id]=true;persist();
+        const hint=byId('hint-text');
+        hint.hidden=!hint.hidden;
+        byId('hint').setAttribute('aria-expanded',String(!hint.hidden));
+        if(!hint.hidden)hint.scrollIntoView({block:'nearest'});
+      };
+    }else if(index){
+      byId('previous').onclick=()=>{
+        if(session.validate(q,value))session.record(state,value);
+        state.index--;state.draft='';persist();question();top();
+      };
+    }
+    function select(v){
+      value=v;
+      if(exam)delete state.responses[id];
+      state.draft=v;
+      byId('validation').textContent='';
+      byId('check').disabled=false;
+      persist();
+    }
+    if(q.options){
+      const buttons=main.querySelectorAll('[data-choice]');
+      buttons.forEach(btn=>btn.onclick=()=>{
+        select(q.options[Number(btn.dataset.choice)]);
+        buttons.forEach(el=>{
+          el.classList.toggle('selected',el===btn);
+          el.setAttribute('aria-pressed',String(el===btn));
+          el.querySelector('.choice-marker').textContent=el===btn?'✓':'';
+        });
+      });
+    }else byId('number-answer').oninput=e=>select(e.target.value.trim());
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if(!session.record(state,value)){
+        byId('validation').textContent=q.options?'اختر إجابة أولًا.':'اكتب عددًا من ٠ إلى ٩٩٩. يمكنك استعمال ١٢٣ أو 123.';
+        byId('number-answer')?.focus();
+        return;
+      }
+      if(exam){finishStep();return;}
+      persist();question();
+      byId('feedback').focus({preventScroll:true});
+      byId('feedback').scrollIntoView({block:'nearest'});
+    };
+  }
+
+  function review(q,i){
+    const r=state.responses[q.id],ok=isCorrect(q,r.value);
+    return `<details class="review-item" ${ok?'':'open'}><summary>
+      <span class="review-mark ${ok?'':'wrong'}" aria-label="${ok?'صحيحة':'تحتاج مراجعة'}">${ok?'✓':'↺'}</span>
+      <span><small>${chapter(q.chapter).label} · ${esc(q.skill)}</small><b>${ar(i+1)}.</b> ${fmt(q.prompt)}</span></summary>
+      <div class="review-content">${q.visual?`<div class="drawing">${q.visual}</div>`:''}
+      <div class="review-answer"><span>إجابتك <strong>${fmt(r.value)}</strong></span>
+      ${!ok?`<span>الإجابة الصحيحة <strong>${fmt(q.answer)}</strong></span>`:''}
+      ${r.hint?'<span>استعملت تلميحًا</span>':''}</div><p>${fmt(q.explanation)}</p></div></details>`;
+  }
+  function results(){
+    const items=currentItems(),stats=summarize(state.responses,items);
+    const missed=items.filter(q=>!isCorrect(q,state.responses[q.id].value));
+    const caption=stats.percent===100?'أحسنت، كل إجاباتك صحيحة!':stats.percent>=70?'أحسنت، واصل التقدّم!':'كلّ محاولة تعلّمنا شيئًا جديدًا';
+    document.title='نتيجتي | رحلة الأعداد';
+    main.innerHTML=`<section class="results">
+      <div class="crumbs">${back()}${shareControl(state.scope.length===1?'نسخ رابط الفصل':'نسخ رابط الفصول')}</div>${shareStatus}
+      <div class="results-heading"><div class="score-ring"><strong>${ar(stats.correct)}</strong><span>من ${ar(stats.total)}</span></div>
+      <h1>${caption}</h1><p>${modeLabel(state)} · ${esc(scopeLabel(state))}</p></div>
+      <div class="results-stats"><div><strong>${ar(stats.percent)}٪</strong>الإجابات الصحيحة</div>
+      <div><strong>${ar(missed.length)}</strong>للمراجعة</div>
+      <div><strong>${ar(state.mode==='exam'?stats.total:stats.hints)}</strong>${state.mode==='exam'?'عدد الأسئلة':'تلميحات'}</div></div>
+      <div class="actions result-actions">
+        ${missed.length?'<button class="primary" id="mistakes">أراجع أخطائي</button>':''}
+        <button class="${missed.length?'secondary':'primary'}" id="retry">${state.mode==='exam'?'اختبار جديد':'أحاول مرّة أخرى'}</button>
+        <a class="secondary" href="${scopeLink(state)}">${state.scope.length===1?'دروس الفصل':'اختر الفصول'}</a>
+        <button class="link-btn" id="print">اطبع النتيجة</button>
+      </div>
+      <div class="result-chapters">${stats.chapters.map(s=>`<article class="results-card"><div class="chapter-score"><span>${chapter(s.chapter).label}</span><strong>${ar(s.correct)} من ${ar(s.total)}</strong></div><h2>${chapter(s.chapter).title}</h2><div class="result-track"><span style="width:${s.correct/s.total*100}%"></span></div></article>`).join('')}</div>
+      <div class="review-heading"><h2>مراجعة الحلول</h2><button id="expand" class="link-btn">افتح كلّ الشروح</button></div>
+      ${items.map(review).join('')}</section>`;
+    const all=[...main.querySelectorAll('details')];
+    const sync=()=>{const expanded=all.every(el=>el.open);byId('expand').textContent=expanded?'أغلق كلّ الشروح':'افتح كلّ الشروح';byId('expand').setAttribute('aria-expanded',String(expanded));};
+    all.forEach(el=>el.ontoggle=()=>{if(el.isConnected)sync();});
+    sync();
+    byId('expand').onclick=()=>{const open=!all.every(el=>el.open);all.forEach(el=>el.open=open);sync();};
+    byId('print').onclick=()=>window.print();
+    byId('retry').onclick=()=>start(state.mode==='review'?session.fresh('review',shuffle(items),state.scope):session.build(state.mode,state.scope,items.length,state.lesson));
+    if(missed.length)byId('mistakes').onclick=()=>start(session.fresh('review',shuffle(missed),session.idsFor(missed)));
+    share(()=>scopeLink(state));
+  }
+  function showRun(){state.complete?results():question();}
+  function route(){
+    const [name,scope='',size]=location.hash.slice(1).split('/');
+    document.title=pageTitle;
+    if(name==='run'&&state)showRun();
+    else if(name==='chapter'&&/^[1-6]$/.test(scope))chapterPage(chapter(+scope),Number(size));
+    else if(name==='mix'){
+      const ids=allIds.filter(id=>scope.split(',').includes(String(id)));
+      mixedPage(scope==='none'?[]:ids.length?ids:allIds,Number(size));
+    }else home();
+    top();
+  }
+  let printed=[];
+  window.addEventListener('beforeprint',()=>{
+    printed=[...main.querySelectorAll('.review-item')].map(el=>[el,el.open]);
+    printed.forEach(([el])=>el.open=true);
+  });
+  window.addEventListener('afterprint',()=>printed.forEach(([el,open])=>el.open=open));
+  window.addEventListener('hashchange',route);
+  document.querySelector('.skip').onclick=e=>{e.preventDefault();main.focus();};
+  route();
+})();

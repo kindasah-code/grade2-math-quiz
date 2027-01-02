@@ -1,0 +1,91 @@
+.g12-line,.g12-chart,.g12-pattern,.g12-estimate {
+  width: 100%;
+  max-width: 380px;
+  margin: 18px auto;
+  color: #19483f;
+  text-align: center;
+  break-inside: avoid;
+  print-color-adjust: exact;
+}
+.g12-line {
+  direction: ltr;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  justify-content: space-around;
+  font-size: clamp(1.15rem, 4.6vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.7;
+}
+.g12-line::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 5px;
+  inset-inline: 7%;
+  border-top: 2px solid #82b5a9;
+}
+.g12-line > * { width: 14%; }
+.g12-line > *::before{
+  display: block;
+  content: "";
+  margin: 0 auto 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #227964;
+}
+.g12-line b { color:#983912; }
+.g12-line b::before { background: #c65120; }
+.g12-chart {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0,1fr));
+  gap: 1px;
+  max-width: 326px;
+  padding: 1px;
+  background: #c5dbd3;
+  font-family: Tahoma, Arial, sans-serif;
+  font-size: clamp(.88rem, 3.7vw, 1.1rem);
+  font-weight: 600;
+  line-height: 1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.g12-chart > * {
+  display: grid;
+  place-items: center;
+  background: white;
+  aspect-ratio: 1.18;
+  min-height: 22px;
+}
+.g12-chart strong { background: #14634f; color: white; }
+.g12-chart b { color: #81370c; background: #ffe2a3; }
+.g12-pattern {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 2px;
+}
+.g12-pattern span {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 2px;
+}
+.g12-pattern i {
+  background: #207a65;
+  width: clamp(13px, 4.5vw, 20px);
+  aspect-ratio: 1;
+  border-radius: 3px;
+}
+.g12-pattern em { font: normal bold 1rem Arial,sans-serif; }
+.g12-pattern b {
+  min-width: 32px;
+  font-size: 1.2rem;
+  line-height: 1.8;
+  border: 1.5px dashed #bb5e28;
+  color: #963f11;
+  border-radius: 8px;
+}
+.g12-estimate { max-width: 340px; margin-bottom: 4px; }
+.g12-estimate svg { display:block; width:100%; height:auto; }
+.g12-estimate text { font: bold 20px Tahoma, Arial, sans-serif; fill:#19483f; text-anchor:middle; }

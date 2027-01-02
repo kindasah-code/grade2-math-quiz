@@ -12,8 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="activities.css">
-  <script defer src="questions.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script>
+    // Keep the original in-page quiz bookmark working.
+    if (location.hash === '#main') location.replace('./math/');
+  </script>
 </head>
 <body>
   <a class="skip" href="#activities">انتقل إلى الأنشطة</a>
@@ -41,11 +43,11 @@
       <span class="activity-count">٤ أنشطة</span>
     </div>
     <div class="activity-cards">
-      <a class="activity-card" href="#main" aria-label="افتح اختبار الرياضيات للصف الثاني، داخل الصفحة الحالية">
+      <a class="activity-card" href="./math/" aria-label="الرياضيات للصف الثاني، اختر الفصل للتدريب أو الاختبار">
         <span class="activity-icon" aria-hidden="true">➕</span>
         <h3>الرياضيات</h3>
-        <p>القيمة المنزلية حتى ١٠٠، الأنماط، وطرائق الجمع.</p>
-        <span class="activity-open">ابدأ الاختبار <span aria-hidden="true">←</span></span>
+        <p>دروس الجزء الأول كاملة. تدرّب على درس أو اختبر نفسك في فصل أو أكثر.</p>
+        <span class="activity-open">اختر الفصل <span aria-hidden="true">←</span></span>
       </a>
       <a class="activity-card" href="./arabic/">
         <span class="activity-icon blue" aria-hidden="true">📖</span>
@@ -117,8 +119,7 @@
   </section>
   <p class="activity-directory-note">💡 تدريب جداول الضرب نشاط إثرائي متاح لأي طالب، وليس مقتصرًا على الصف الرابع.</p>
 </nav>
-<div class="activity-quiz-divider" aria-hidden="true"></div>
-    <main id="main" tabindex="-1"></main>
+
     <footer class="site-footer"><span>صُمّم للتعلّم بثقة وفضول <span aria-hidden="true">✦</span></span><span>تدريب إثرائي على موضوعات المنهج السعودي · بدون مؤقّت</span></footer>
   </div>
   <noscript><p class="no-script">يلزم تفعيل JavaScript لتشغيل الاختبار وتصحيح الإجابات.</p></noscript>
