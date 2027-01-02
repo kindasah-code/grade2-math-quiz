@@ -7,7 +7,7 @@
     return;
   }
   const {chapters,bank,art,icon,arabic:ar,fmt,esc,session,shuffle}=window.G2;
-  const {isCorrect,summarize}=window.MathQuiz;
+  const {isCorrect,summarize,normalize}=window.MathQuiz;
   if(!session||!art||chapters.some(c=>c.lessons.filter(Boolean).length!==c.count)){
     main.innerHTML='<p class="notice">لم تكتمل الدروس. تأكّد من اتصالك بالإنترنت ثم <a href="./">أعد فتح الصفحة</a>.</p>';
     return;
@@ -169,9 +169,29 @@
     configure(ids,n,true);
   }
 
+  function numberPad(value,locked){
+    const key=(action,content,label='',style='')=>`<button type="button" class="pad-key ${style}" id="key-${action}" data-key="${action}" ${label?`aria-label="${label}"`:''}>${content}</button>`;
+    const erase='<svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l6-8h12q2 0 2 2v12q0 2-2 2H8zM11.5 9l6 6m0-6-6 6"/></svg>';
+    return `<div class="pad-display"><label for="number-answer">إجابتك</label>
+      <output id="number-answer" dir="rtl" aria-live="polite" aria-atomic="true">${esc(value)}</output></div>
+      ${locked?'':`<div id="keypad" role="group" aria-label="لوحة الأرقام" dir="rtl">
+        ${[1,2,3,4,5,6,7,8,9].map(n=>key(n,ar(n))).join('')}
+        ${key('back',erase,'حذف آخر رقم','pad-back')}${key(0,'٠')}${key('clear','مسح','مسح الكل','pad-clear')}
+      </div>`}`;
+  }
+  // The display isn't editable. Touch and hardware keys share the same path.
+  window.addEventListener('keydown',e=>{
+    if(!byId('keypad')||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.defaultPrevented)return;
+    const k=normalize(e.key);
+    let action=/^\d$/.test(k)?k:k==='Backspace'?'back':k==='Delete'?'clear':null;
+    if(e.key==='Enter'&&!e.target.closest?.('button,a'))action='check';
+    if(!action)return;
+    e.preventDefault();
+    if(!e.repeat)byId(action==='check'?'check':'key-'+action)?.click();
+  });
+
   function field(q,value,locked){
-    if(!q.options)return `<label class="input-title" for="number-answer">اكتب العدد</label>
-      <input class="number-input" id="number-answer" inputmode="numeric" autocomplete="off" maxlength="3" aria-describedby="validation" placeholder="؟" value="${esc(value)}" ${locked?'disabled':''}>`;
+    if(!q.options)return numberPad(value,locked);
     const long=q.options.some(o=>o.replace(/[\[\]]/g,'').length>8);
     return `<div class="input-title" id="answer-label">اختر الإجابة</div>
       ${q.sequenceOptions?'<p class="number-note">اقرأ كل اختيار من اليمين إلى اليسار باتجاه السهم.</p>':''}
@@ -208,22 +228,30 @@
     let value=state.draft||r?.value||'';
     const done=ids.filter(k=>state.responses[k]).length;
     document.title=`${modeLabel(state)} · ${c.label} | رحلة الأعداد`;
-    main.innerHTML=`<div class="runner">
+    const numeric=!q.options;
+    if(numeric)value=/^\d{1,3}$/.test(normalize(value))?ar(normalize(value)):'';
+    const hintText=!exam?`<p class="hint-text" id="hint-text" ${state.hints[id]?'':'hidden'}>${fmt(q.hint)}</p>`:'';
+    main.innerHTML=`<div class="runner${numeric?' numeric':''}">
       <div class="crumbs">${back(scopeLink(state),storageOK?'احفظ وارجع':'رجوع')}<span>${modeLabel(state)} · ${c.label}</span></div>${warning()}
       <div class="track-header"><span>السؤال ${ar(index+1)} من ${ar(ids.length)}</span>
         <progress value="${done}" max="${ids.length}" aria-label="التقدّم"></progress></div>
       <section class="question-card theme${q.chapter}">
-        <span class="skill-pill">${esc(exam?c.title:q.skill)}</span>
-        <h1>${fmt(q.prompt)}</h1>${q.visual?`<div class="drawing">${q.visual}</div>`:''}
-        <form id="answer-form" novalidate>${field(q,value,locked)}<p class="validation" id="validation" role="alert"></p>
-        ${!locked?`<div class="question-actions">
-          ${exam?(index?`<button type="button" class="secondary" id="previous">${icon('back',18)} السابق</button>`:'<span></span>'):
-          `<button type="button" class="hint-button" id="hint" aria-expanded="${!!state.hints[id]}" aria-controls="hint-text">${icon('bulb',18)} تلميح</button>`}
-          <button class="primary" type="submit" id="check" ${q.options&&!value?'disabled':''}>
-            ${exam?last?'تسليم الاختبار':'التالي':'تحقّق من إجابتي'} ${icon(exam&&!last?'left':'check',18)}</button></div>`:''}
-        </form>
-        ${!exam?`<p class="hint-text" id="hint-text" ${state.hints[id]?'':'hidden'}>${fmt(q.hint)}</p>`:''}
-        ${locked?feedback(q,r,last):''}
+        <div class="question-body">
+          <span class="skill-pill">${esc(exam?c.title:q.skill)}</span>
+          <h1>${fmt(q.prompt)}</h1>${q.visual?`<div class="drawing">${q.visual}</div>`:''}
+          ${numeric?hintText:''}
+        </div>
+        <div class="answer-area">
+          <form id="answer-form" novalidate>${field(q,value,locked)}<p class="validation" id="validation" role="alert"></p>
+            ${!locked?`<div class="question-actions">
+              ${exam?(index?`<button type="button" class="secondary" id="previous">${icon('back',18)} السابق</button>`:'<span></span>'):
+              `<button type="button" class="hint-button" id="hint" aria-expanded="${!!state.hints[id]}" aria-controls="hint-text">${icon('bulb',18)} تلميح</button>`}
+              <button class="primary" type="submit" id="check" ${!value?'disabled':''}>
+                ${exam?last?'تسليم الاختبار':'التالي':'تحقّق من إجابتي'} ${icon(exam&&!last?'left':'check',18)}</button></div>`:''}
+          </form>
+          ${!numeric?hintText:''}
+          ${locked?feedback(q,r,last):''}
+        </div>
       </section></div>`;
     const form=byId('answer-form');
     form.onsubmit=e=>e.preventDefault();
@@ -247,7 +275,7 @@
       if(exam)delete state.responses[id];
       state.draft=v;
       byId('validation').textContent='';
-      byId('check').disabled=false;
+      byId('check').disabled=!value;
       persist();
     }
     if(q.options){
@@ -260,12 +288,25 @@
           el.querySelector('.choice-marker').textContent=el===btn?'✓':'';
         });
       });
-    }else byId('number-answer').oninput=e=>select(e.target.value.trim());
+    }else{
+      const display=byId('number-answer');
+      main.querySelectorAll('[data-key]').forEach(button=>button.onclick=()=>{
+        const k=button.dataset.key;
+        if(k==='clear')select('');
+        else if(k==='back')select(value.slice(0,-1));
+        else if(value.length<3)select(value+ar(k));
+        else{
+          byId('validation').textContent='يمكنك كتابة ٣ أرقام فقط. احذف رقمًا لتغييره.';
+          return;
+        }
+        display.value=value;
+      });
+    }
     form.onsubmit=e=>{
       e.preventDefault();
       if(!session.record(state,value)){
-        byId('validation').textContent=q.options?'اختر إجابة أولًا.':'اكتب عددًا من ٠ إلى ٩٩٩. يمكنك استعمال ١٢٣ أو 123.';
-        byId('number-answer')?.focus();
+        byId('validation').textContent=q.options?'اختر إجابة أولًا.':'اختر عددًا من لوحة الأرقام.';
+        byId('key-1')?.focus();
         return;
       }
       if(exam){finishStep();return;}

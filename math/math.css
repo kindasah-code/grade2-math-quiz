@@ -102,8 +102,9 @@ summary::-webkit-details-marker{display:none}
 .mix-option input{height:24px;width:24px;accent-color:var(--green);cursor:pointer;flex-shrink:0;margin:0}
 .mix-option small{display:block;color:var(--color)}
 .mix-option .chapter-art{width:55px}
-.equation{display:inline-block;white-space:nowrap;font-weight:800;line-height:1.55;letter-spacing:.01em}
-.equation,.vertical-sum,.number-input,.number-line,.number-tile,.place,.sequence,.choice-marker{font-family:Tahoma,Arial,"Noto Sans Arabic",sans-serif}
+.sequence,.groups,.ten-frame{direction:rtl}
+.equation{display:inline-flex;direction:rtl;unicode-bidi:isolate;align-items:baseline;gap:.24em;vertical-align:baseline;white-space:nowrap;font-weight:800;line-height:1.55;letter-spacing:.01em}
+.equation,.vertical-sum,.number-line,.number-tile,.place,.sequence,.choice-marker{font-family:Tahoma,Arial,"Noto Sans Arabic",sans-serif}
 .runner,.results{max-width:790px;margin:0 auto}
 .runner .crumbs{font-size:.95rem;color:var(--muted);padding:7px 0}
 .track-header{margin:0 0 16px;font-size:.96rem;font-weight:800}
@@ -115,15 +116,13 @@ progress::-moz-progress-bar{background:var(--green)}
 .question-card{padding:25px 30px}
 .question-card h1{margin:12px 0 18px;font-size:1.52rem;line-height:1.75;font-weight:800}
 .input-title{font-size:1rem;color:var(--muted);margin-bottom:8px}
-.choice,.number-input{font-weight:700}
+.choice{font-weight:700}
 .choice{font-size:1.32rem;padding:12px 20px;line-height:1.55;min-height:57px}
 .choice.incorrect .choice-marker{background:var(--red);color:white;border-color:var(--red)}
 .choice.correct .choice-marker{background:var(--green);color:white}
 .wide-choices{grid-template-columns:1fr}
 .wide-choices .choice{font-size:1.14rem}
 .number-note{margin:0 0 8px;font-size:.92rem}
-.number-input{max-width:190px}
-.number-input:focus{outline-offset:1px}
 .validation{min-height:0;margin:8px 0;font-size:.96rem}
 .validation:empty{display:none}
 .hint-button{padding:10px 16px;background:#fff8dc;color:#715311;border-color:#edda9c}
@@ -134,7 +133,7 @@ progress::-moz-progress-bar{background:var(--green)}
 .drawing{margin:16px auto 20px;text-align:center;break-inside:avoid}
 .visual{background:#f4f8f5;min-height:0;padding:16px 12px;margin:0}
 .visual-caption{margin:12px 0 0;font-size:.88rem}
-.vertical-sum{display:grid;direction:ltr;grid-template-columns:30px 60px 60px;justify-content:center;align-items:center;line-height:1.35;font-weight:bold;font-size:1.95rem;width:max-content;margin:auto;border-bottom:3px solid;padding:0 8px 6px}
+.vertical-sum{display:grid;direction:rtl;grid-template-columns:30px 60px 60px;justify-content:center;align-items:center;line-height:1.35;font-weight:bold;font-size:1.95rem;width:max-content;margin:auto;border-bottom:3px solid;padding:0 8px 6px}
 .vertical-sum small{font-size:.87rem;color:var(--muted);font-family:"Cairo",Tahoma,sans-serif;margin-bottom:7px}
 .counters{display:grid;grid-template-columns:repeat(5,24px);gap:10px;justify-content:center;padding:8px}
 .dot.removed{position:relative;background:#fbd8cb;border:1px solid #b0472c}
@@ -262,7 +261,95 @@ progress::-moz-progress-bar{background:var(--green)}
   .book-foot{padding-inline-start:3px}
   .group{max-width:95px}
 }
+/* Keep tap targets and the answer in the page, independent of the OS keyboard. */
+.numeric{max-width:1020px}
+.numeric .answer-area{max-width:370px;width:100%;margin-inline:auto;align-self:center}
+.pad-display{
+  background:#f3faf6;border:2px solid #92c7b2;border-radius:16px;display:grid;
+  grid-template-columns:1fr auto 1fr;align-items:center;min-height:70px;
+  padding:5px 14px;gap:5px;color:var(--green-dark)
+}
+.pad-display label{font-size:.96rem;font-weight:800}
+#number-answer{font-size:2.25rem;font-weight:900;line-height:1.45;text-align:center;min-width:3ch;font-variant-numeric:tabular-nums}
+#number-answer:empty::before{content:"؟";color:#779b90}
+#keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:13px}
+.pad-key{
+  display:grid;place-items:center;min-height:clamp(54px,8.8vh,70px);border:1.5px solid #c7dad1;
+  border-radius:15px;background:white;color:var(--ink);box-shadow:0 3px 0 #dbe8e1;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  font:900 2rem/1.1 "Cairo","Noto Sans Arabic",Tahoma,sans-serif;
+  padding:2px 0;transition:transform .09s,background-color .09s
+}
+.pad-key.pad-back{color:#884120;background:#fff1e4;border-color:#efd3ba;box-shadow:0 3px 0 #f1decb}
+.pad-key.pad-clear{font-size:1rem;font-weight:800;background:#eff4f2;color:#405e55}
+@media(hover:hover){.pad-key:hover{border-color:var(--green);background:#edfaf1}}
+.pad-key:active{transform:translateY(3px);box-shadow:none;background:#d5efe5}
+.numeric .question-actions{gap:10px;flex-wrap:nowrap;margin-top:18px}
+.numeric .question-actions button{padding:10px 12px;min-height:50px;touch-action:manipulation;white-space:nowrap}
+.numeric .question-actions .primary{flex:1}
+.numeric .question-actions span:empty{display:none}
+.numeric .feedback{padding:16px;margin-top:14px}
+.numeric .feedback .primary{width:100%;padding-inline:8px}
+.numeric .hint-text{margin:12px 0}
+.numeric .validation{font-size:.85rem}
+.choice:has(.equation){font-size:1.36rem}
+@media screen and (min-width:720px){
+  .numeric .question-card{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(294px,36vw,370px);
+    align-items:start;gap:clamp(18px,3vw,40px);margin:auto;max-width:none;
+    padding:clamp(18px,2.4vw,32px)
+  }
+  .numeric .question-body{min-width:0;align-self:center}
+  .numeric .question-body h1{margin-bottom:0;font-size:clamp(1.29rem,2.4vw,1.72rem)}
+  .numeric .drawing{margin:20px auto 0}
+  .numeric .answer-area{border-inline-start:1px solid var(--line);padding-inline-start:clamp(16px,2.4vw,30px)}
+  .numeric .question-actions button{font-size:.95rem;padding-inline:10px;gap:6px}
+  .numeric .question-actions .primary{padding-inline:6px}
+}
+@media screen and (min-width:720px) and (max-height:740px){
+  .page:has(.runner) .site-header{padding:5px 0}
+  .page:has(.runner) .brand-icon{width:34px;height:34px;font-size:24px;border-radius:11px}
+  .runner .crumbs{padding:0}
+  .runner .track-header{margin-bottom:8px}
+  .numeric .question-card{padding-block:16px}
+  .numeric .pad-display{min-height:54px;padding-block:2px}
+  .numeric #number-answer{font-size:2rem}
+  #keypad{gap:9px;margin-top:10px}
+  .pad-key{min-height:clamp(47px,9vh,64px);font-size:1.85rem}
+  .numeric .question-actions{margin-top:13px}
+  .numeric .question-actions button{min-height:46px}
+  .numeric .drawing,.numeric .drawing>*{margin-block:10px 0}
+  .numeric .drawing .g12-chart{max-width:290px}
+}
+@media screen and (min-width:720px) and (max-height:510px){
+  .page:has(.numeric) .site-header{display:none}
+  .numeric .track-header{margin-bottom:5px}
+  .numeric .question-card{padding-block:10px}
+  .numeric .pad-display{min-height:43px}
+  .numeric #number-answer{font-size:1.7rem;line-height:1}
+  .numeric .question-actions button{min-height:44px;padding-block:6px}
+  #keypad{gap:6px;margin-top:7px}
+  .pad-key{min-height:44px;font-size:1.65rem;border-radius:10px}
+}
+@media screen and (max-width:719px){
+  .numeric .question-card{padding:15px}
+  .numeric .question-body h1{font-size:1.18rem;margin:7px 0 12px}
+  .pad-display{min-height:49px;padding-block:3px}
+  #number-answer{font-size:1.85rem;line-height:1.28}
+  #keypad{gap:8px;margin-top:9px}
+  .pad-key{min-height:clamp(48px,6.5vh,60px);font-size:1.75rem;border-radius:13px}
+  .numeric .question-actions{margin-top:14px}
+  .numeric .question-actions button{padding-inline:8px;gap:5px;font-size:.9rem}
+  .numeric .question-actions .primary{padding-inline:5px}
+  .choice:has(.equation){font-size:1.17rem}
+}
+@media screen and (max-width:365px){
+  .numeric .question-actions .primary svg{display:none}
+  .numeric .question-actions button{font-size:.86rem}
+}
+
 @media print{
+  #keypad{display:none}
   *{print-color-adjust:exact}
   .crumbs,.share-status,.site-header,.actions,.site-footer,.setup,.skip{display:none!important}
   .results,.page{max-width:none}

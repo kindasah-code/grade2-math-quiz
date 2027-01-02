@@ -31,7 +31,7 @@
       if (i < count) {
         const tail = a < b ? -8 : 8;
         diagram += `<path d="M${a} 43 Q${mid} 3 ${b} 43 l${tail} -2 M${b} 43 v-8" fill="none" stroke="#18806d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="${mid}" y="16" font-size="15" direction="ltr" fill="#135b50">${step > 0 ? '+' : '−'}${ar(stride)}</text>`;
+          <text x="${mid}" y="16" font-size="15" direction="rtl" fill="#135b50">${step > 0 ? '+' : '−'}${ar(stride)}</text>`;
       }
       diagram += `<circle cx="${a}" cy="51" r="4" fill="${fill}"/>
         <text x="${a}" y="76" font-size="19" fill="${fill}">${i === count ? '؟' : ar(start + step * i)}</text>`;

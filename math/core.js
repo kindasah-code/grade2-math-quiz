@@ -3,9 +3,24 @@
   const {questions:original}=root.MathQuiz;
   const arabic=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  // Isolate each numeral as well as the expression so Arabic digits never swap operands.
-  const fmt=s=>esc(s).replace(/\[\[(.+?)\]\]/g,(_,expr)=>
-    `<bdi dir="ltr" class="equation">${expr.replace(/[٠-٩0-9]+/g,'<bdi dir="ltr">$&</bdi>')}</bdi>`);
+  // In Arabic the first operand sits on the right. Each whole numeral occupies
+  // one slot, so neither a two-digit number nor a blank can change places.
+  const spoken={'+':'زائد','−':'ناقص','=':'يساوي','<':'أصغر من','>':'أكبر من','□':'فراغ','؟':'كم','←':'ثم'};
+  function equation(text){
+    const parts=arabic(text).trim().split(/\s+/);
+    const label=parts.map(p=>spoken[p]||p).join(' ');
+    const slots=parts.map(p=>{
+      // Mirror the comparison glyph once, also when it is the whole choice.
+      const glyph=p==='<'?'>':p==='>'?'<':p;
+      return `<bdi dir="ltr">${esc(glyph)}</bdi>`;
+    });
+    return `<span class="equation" dir="rtl" role="math" aria-label="${esc(label)}">${slots.join(' ')}</span>`;
+  }
+  function fmt(value){
+    const s=arabic(value);
+    if(/^[٠-٩]+(?: ← [٠-٩]+)+$/.test(s))return equation(s);
+    return s.split(/\[\[(.+?)\]\]/g).map((piece,i)=>i%2?equation(piece):esc(piece)).join('');
+  }
   const chapters=[
     ['الأول','القيمة المنزلية حتى ١٠٠ والأنماط',9],
     ['الثاني','طرائق الجمع',8],
@@ -58,8 +73,8 @@
     return `<div class="visual"><div role="img" aria-label="${esc(label)}">${contents}</div>${caption?`<p class="visual-caption">${esc(caption)}</p>`:''}</div>`;
   }
   function column(values,op) {
-    const digits=values.map((v,i)=>`<span>${i===values.length-1?op:''}</span><span>${v>=10?arabic(Math.floor(v/10)):''}</span><span>${arabic(v%10)}</span>`).join('');
-    return diagram(`<div class="vertical-sum"><small></small><small>عشرات</small><small>آحاد</small>${digits}</div>`,values.map(arabic).join(op==='+'?' زائد ':' ناقص '));
+    const digits=values.map((v,i)=>`<span>${i===values.length-1?op:''}</span><span>${arabic(v%10)}</span><span>${v>=10?arabic(Math.floor(v/10)):''}</span>`).join('');
+    return diagram(`<div class="vertical-sum"><small></small><small>آحاد</small><small>عشرات</small>${digits}</div>`,values.map(arabic).join(op==='+'?' زائد ':' ناقص '));
   }
   function rods(tens,ones){
     return `<div class="blocks">${tens?`<div class="tens">${'<i class="rod"></i>'.repeat(tens)}</div>`:''}${ones?`<div class="ones">${'<i class="cube"></i>'.repeat(ones)}</div>`:''}</div>`;
@@ -85,8 +100,8 @@
       case 'ten':return ten(v.a,v.b);
       case 'place':return diagram(`<div class="place"><div><span>العشرات</span><strong>${v.tens}</strong></div><div><span>الآحاد</span><strong>${v.ones}</strong></div></div>`,`العشرات ${v.tens}، الآحاد ${v.ones}`);
       case 'compare':return diagram(`<div class="compare">${v.numbers.map(n=>`<div><strong>${arabic(n)}</strong>${rods(Math.floor(n/10),n%10)}</div>`).join('')}</div>`,'تمثيل بالعشرات والآحاد للعددين '+v.numbers.map(arabic).join(' و'));
-      case 'cards':case 'sequence':return diagram(`<div class="sequence">${v.items.map(x=>`<span class="number-tile">${x}</span>`).join(v.type==='sequence'?'<span class="sequence-arrow">→</span>':'')}</div>`,v.items.join('، '));
-      case 'shapes':return diagram(`<div class="sequence">${v.items.map(s=>s==='?'?'<span class="number-tile">؟</span>':`<span class="shape ${s}"></span>`).join('')}</div>`,'من اليسار، دائرة، مثلث، مثلث، دائرة، مثلث، شكل مفقود');
+      case 'cards':case 'sequence':return diagram(`<div class="sequence">${v.items.map(x=>`<span class="number-tile">${x}</span>`).join(v.type==='sequence'?'<span class="sequence-arrow">←</span>':'')}</div>`,v.items.join('، '));
+      case 'shapes':return diagram(`<div class="sequence">${v.items.map(s=>s==='?'?'<span class="number-tile">؟</span>':`<span class="shape ${s}"></span>`).join('')}</div>`,'من اليمين، دائرة، مثلث، مثلث، دائرة، مثلث، شكل مفقود');
       case 'line':return diagram(`<div class="number-line">${Array.from({length:v.end-v.start+1},(_,i)=>`<div class="line-point">${i<v.jumps?'<i class="jump">↷</i>':''}<b></b><span>${arabic(v.start+i)}</span></div>`).join('')}</div>`,`خط أعداد من ${arabic(v.start)} إلى ${arabic(v.end)}${v.jumps?'، عدد القفزات '+arabic(v.jumps):''}`);
     }
   }

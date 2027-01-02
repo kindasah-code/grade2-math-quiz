@@ -104,3 +104,34 @@ assert.equal(readback({...legacy,index:22}),null);
 assert.equal(readback({...legacy,responses:{1:{value:'bad',hint:false}}}),null);
 assert.equal(readback({...readback(legacy),scope:[5]}),null);
 console.log({lessons:chapters.reduce((n,c)=>n+c.count,0),questions:bank.size,choices,illustrated,trials});
+// The first slot must be the first operand in RTL, never a character reversal.
+function slots(raw){
+  const html=fmt(raw);
+  assert.match(html,/class="equation" dir="rtl" role="math"/);
+  return [...html.matchAll(/<bdi dir="ltr">(.+?)<\/bdi>/g)].map(m=>m[1]);
+}
+assert.deepEqual(slots('[[٩ − ٣ = ٦]]'),['٩','−','٣','=','٦']);
+assert.deepEqual(slots('[[١٢ − ٣ = ٩]]'),['١٢','−','٣','=','٩']);
+assert.deepEqual(slots('[[□ − ١٧ = ٢٣]]'),['□','−','١٧','=','٢٣']);
+assert.deepEqual(slots('[[١٥ − ٨ = □]]'),['١٥','−','٨','=','□']);
+assert.deepEqual(slots('[[٣٨ < ٨٣]]'),['٣٨','&gt;','٨٣']);
+assert.deepEqual(slots('[[٥٣ > ٣٥]]'),['٥٣','&lt;','٣٥']);
+assert.deepEqual(slots('[[<]]'),['&gt;']);
+assert.deepEqual(slots('[[>]]'),['&lt;']);
+assert.deepEqual(slots(bank.get(6).answer),['٣٥','←','٥٣','←','٦٢']);
+assert.match(bank.get(8).visual,/←/);
+assert.match(G2.column([80,26],'−'),/<span>−<\/span><span>٦<\/span><span>٢<\/span>/);
+const family=bank.get('3.7.1');
+assert.ok(isCorrect(family,'[[١٢ − ٣ = ٩]]'));
+assert.ok(!isCorrect(family,'[[٩ − ٣ = ٦]]'));
+assert.equal(fmt('54'),'٥٤');
+let checked=0;
+const texts=chapters.flatMap(c=>c.lessons.flatMap(l=>[l.tip,l.example,...l.items.flatMap(q=>[q.prompt,q.hint,q.answer,q.explanation,...(q.options||[])])]));
+for(const text of texts){
+  for(const [expr,raw] of text.matchAll(/\[\[(.*?)\]\]/g)){
+    const tokens=raw.split(/\s+/);
+    assert.deepEqual(slots(expr),tokens.map(p=>p==='<'?'&gt;':p==='>'?'&lt;':p));
+    checked++;
+  }
+}
+console.log('RTL expressions checked:',checked);
